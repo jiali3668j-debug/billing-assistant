@@ -1,0 +1,16 @@
+# 智能识别账单小助手 — Python 依赖（Render Free 512MB 优化版）
+#
+# 嵌入方案已改为「智谱 embedding-3」云端 API，不再需要本地模型，
+# 因此已移除：torch / sentence-transformers / huggingface_hub / chromadb
+# （这些会占用数百 MB 内存，是此前超出 Free 512MB 限制的主因）。
+#
+# 说明：crewai / crewai-tools 已从此清单移除。多智能体代码（crewai_service.py）
+# 仍保留在仓库中，但 Free 512MB 实例无法承载其运行时（需 torch），默认关闭。
+# 如需启用多智能体，请升级到更高配置实例后再单独安装。
+
+flask>=3.0
+flask-cors
+openai>=1.0
+rank_bm25
+jieba
+requests

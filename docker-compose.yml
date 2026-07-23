@@ -1,0 +1,16 @@
+# 本地 / 单主机部署：docker compose up -d --build
+# 说明：容器对外暴露 5000(Web)。crewai 微服务(5090)仅在容器内部通信，不对外暴露。
+services:
+  billing-assistant:
+    build: .
+    image: billing-assistant:latest
+    container_name: billing-assistant
+    ports:
+      - "5000:5000"
+    environment:
+      - PORT=5000
+      # 智谱 API Key（与源码中默认 Key 二选一；此处用环境变量覆盖更安全）
+      - ZHIPU_API_KEY=${ZHIPU_API_KEY:-}
+      - CREWAI_DISABLE_TELEMETRY=true
+      - OTEL_SDK_DISABLED=true
+    restart: unless-stopped

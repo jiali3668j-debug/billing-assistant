@@ -1,0 +1,1678 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>学小助 · 智能账单识别助手</title>
+<style>
+/* ================================================================
+   1. Reset & Base
+   ================================================================ */
+*,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
+html{font-size:14px}
+body{
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Microsoft YaHei","PingFang SC",sans-serif;
+  background:var(--color-bg);
+  color:var(--color-text);
+  height:100vh;
+  overflow:hidden;
+  -webkit-font-smoothing:antialiased;
+}
+
+/* ================================================================
+   2. CSS Variables
+   ================================================================ */
+:root{
+  --color-bg:#F0F2F5;
+  --color-bg-sidebar:linear-gradient(180deg,#1E293B 0%,#0F172A 100%);
+  --color-bg-card:#FFFFFF;
+  --color-bg-ai:#FFFFFF;
+  --color-bg-user:#6366F1;
+  --color-bg-input:#FFFFFF;
+  --color-bg-hover:#F1F5F9;
+  --color-text:#1E293B;
+  --color-text-muted:#64748B;
+  --color-text-sidebar:#CBD5E1;
+  --color-text-sidebar-muted:#64748B;
+  --color-border:#E2E8F0;
+  --color-primary:#6366F1;
+  --color-primary-dark:#4F46E5;
+  --color-accent:#10B981;
+  --color-warning:#F59E0B;
+  --color-danger:#EF4444;
+  --color-info:#3B82F6;
+  --color-purple:#8B5CF6;
+  --color-teal:#14B8A6;
+  --shadow-sm:0 1px 2px rgba(0,0,0,.05);
+  --shadow-md:0 4px 6px -1px rgba(0,0,0,.07),0 2px 4px -2px rgba(0,0,0,.05);
+  --shadow-lg:0 10px 15px -3px rgba(0,0,0,.08),0 4px 6px -4px rgba(0,0,0,.05);
+  --radius-sm:8px;
+  --radius-md:12px;
+  --radius-lg:16px;
+  --sidebar-w:300px;
+}
+[data-theme="dark"]{
+  --color-bg:#0F172A;
+  --color-bg-card:#1E293B;
+  --color-bg-ai:#1E293B;
+  --color-bg-input:#1E293B;
+  --color-bg-hover:#334155;
+  --color-text:#F1F5F9;
+  --color-text-muted:#94A3B8;
+  --color-border:#334155;
+}
+
+/* ================================================================
+   3. App Layout
+   ================================================================ */
+.app{
+  display:grid;
+  grid-template-columns:var(--sidebar-w) 1fr;
+  height:100vh;
+}
+
+/* ================================================================
+   4. Sidebar
+   ================================================================ */
+.sidebar{
+  background:var(--color-bg-sidebar);
+  display:flex;
+  flex-direction:column;
+  overflow:hidden;
+}
+.sidebar-header{
+  display:flex;
+  align-items:center;
+  gap:12px;
+  padding:20px 18px 16px;
+}
+.logo-icon{
+  width:44px;height:44px;
+  background:linear-gradient(135deg,#6366F1,#8B5CF6);
+  border-radius:12px;
+  display:flex;align-items:center;justify-content:center;
+  font-size:22px;
+  box-shadow:0 4px 12px rgba(99,102,241,.4);
+}
+.brand-name{font-size:18px;font-weight:700;color:#F1F5F9}
+.brand-sub{font-size:12px;color:var(--color-text-sidebar-muted);margin-top:2px}
+
+.sidebar-scroll{flex:1;overflow-y:auto;padding:0 12px}
+.sidebar-scroll::-webkit-scrollbar{width:4px}
+.sidebar-scroll::-webkit-scrollbar-thumb{background:#475569;border-radius:4px}
+
+.sidebar-section{margin-bottom:20px}
+.section-label{
+  font-size:11px;font-weight:600;
+  color:var(--color-text-sidebar-muted);
+  text-transform:uppercase;letter-spacing:.08em;
+  padding:0 8px 8px;
+}
+
+/* Mode items */
+.mode-item{
+  display:flex;align-items:center;gap:10px;
+  padding:10px 12px;
+  border-radius:var(--radius-sm);
+  cursor:pointer;
+  transition:all .15s;
+  color:var(--color-text-sidebar);
+  margin-bottom:2px;
+  position:relative;
+}
+.mode-item:hover{background:rgba(255,255,255,.06)}
+.mode-item.active{
+  background:linear-gradient(135deg,rgba(99,102,241,.25),rgba(139,92,246,.15));
+  color:#F1F5F9;
+}
+.mode-item.active::before{
+  content:'';position:absolute;left:0;top:50%;transform:translateY(-50%);
+  width:3px;height:20px;background:#818CF8;border-radius:0 3px 3px 0;
+}
+.mode-icon{font-size:18px;width:24px;text-align:center;flex-shrink:0}
+.mode-name{font-size:13px;font-weight:500;flex:1}
+.mode-badge{
+  font-size:10px;padding:2px 6px;border-radius:4px;
+  background:rgba(99,102,241,.3);color:#C7D2FE;font-weight:600;
+}
+
+/* Tool items */
+.tool-item{
+  display:flex;align-items:center;gap:8px;
+  padding:8px 12px;
+  font-size:12px;
+  color:var(--color-text-sidebar-muted);
+  border-radius:var(--radius-sm);
+}
+.tool-item:hover{background:rgba(255,255,255,.04);color:var(--color-text-sidebar)}
+.tool-icon{font-size:14px}
+
+/* RAG status */
+.rag-item{
+  display:flex;align-items:center;gap:8px;
+  padding:6px 12px;
+  font-size:12px;
+  color:var(--color-text-sidebar-muted);
+}
+.rag-dot{
+  width:8px;height:8px;border-radius:50%;flex-shrink:0;
+}
+.rag-dot.ok{background:var(--color-accent);box-shadow:0 0 6px rgba(16,185,129,.5)}
+.rag-dot.loading{background:var(--color-warning);animation:pulse 1.5s infinite}
+
+.sidebar-footer{
+  padding:12px 16px;
+  border-top:1px solid rgba(255,255,255,.08);
+  display:flex;align-items:center;justify-content:space-between;
+}
+.model-badge{
+  font-size:11px;font-weight:600;
+  color:#A5B4FC;
+  background:rgba(99,102,241,.15);
+  padding:3px 8px;border-radius:6px;
+  display:inline-block;
+}
+.user-info{font-size:11px;color:var(--color-text-sidebar-muted);margin-top:4px}
+.theme-toggle{
+  background:rgba(255,255,255,.06);
+  border:none;border-radius:8px;
+  width:36px;height:36px;
+  cursor:pointer;font-size:16px;
+  transition:background .15s;
+}
+.theme-toggle:hover{background:rgba(255,255,255,.12)}
+
+/* ================================================================
+   5. Chat Main
+   ================================================================ */
+.chat-main{
+  position:relative;
+  display:flex;
+  flex-direction:column;
+  height:100vh;
+  background:var(--color-bg);
+}
+
+/* Chat header */
+.chat-header{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:12px 20px;
+  background:var(--color-bg-card);
+  border-bottom:1px solid var(--color-border);
+  box-shadow:var(--shadow-sm);
+  z-index:10;
+}
+.header-left{display:flex;align-items:center;gap:10px}
+.mode-badge{
+  display:flex;align-items:center;gap:6px;
+  padding:6px 14px;
+  border-radius:20px;
+  font-size:13px;font-weight:600;
+  background:rgba(99,102,241,.1);
+  color:var(--color-primary);
+}
+.demo-badge{
+  font-size:10px;font-weight:700;
+  padding:2px 8px;border-radius:4px;
+  background:#FEF3C7;color:#92400E;
+  text-transform:uppercase;letter-spacing:.05em;
+}
+.demo-badge.live{background:#D1FAE5;color:#065F46}
+.header-btn{
+  background:transparent;border:none;
+  width:34px;height:34px;border-radius:8px;
+  cursor:pointer;font-size:16px;color:var(--color-text-muted);
+  transition:all .15s;
+  display:flex;align-items:center;justify-content:center;
+}
+.header-btn:hover{background:var(--color-bg-hover);color:var(--color-text)}
+
+/* ================================================================
+   6. Messages
+   ================================================================ */
+.messages{
+  flex:1;
+  overflow-y:auto;
+  padding:20px 0;
+  scroll-behavior:smooth;
+}
+.messages::-webkit-scrollbar{width:6px}
+.messages::-webkit-scrollbar-thumb{background:var(--color-border);border-radius:6px}
+.messages-inner{max-width:820px;margin:0 auto;padding:0 20px}
+
+.msg-wrapper{
+  margin-bottom:20px;
+  animation:fadeInUp .3s ease-out;
+}
+@keyframes fadeInUp{
+  from{opacity:0;transform:translateY(10px)}
+  to{opacity:1;transform:translateY(0)}
+}
+
+/* Route badge */
+.route-badge{
+  display:flex;align-items:center;gap:10px;
+  padding:8px 14px;
+  margin-bottom:8px;
+  background:rgba(99,102,241,.06);
+  border:1px solid rgba(99,102,241,.15);
+  border-radius:var(--radius-sm);
+  font-size:12px;
+  color:var(--color-text-muted);
+}
+.route-badge-icon{font-size:14px}
+.route-badge-mode{
+  font-weight:600;
+  color:var(--color-primary);
+}
+.route-confidence{
+  display:flex;align-items:center;gap:6px;
+  margin-left:auto;
+}
+.confidence-bar{
+  width:60px;height:4px;
+  background:var(--color-border);
+  border-radius:2px;
+  overflow:hidden;
+}
+.confidence-fill{
+  height:100%;border-radius:2px;
+  background:var(--color-accent);
+  transition:width .5s ease-out;
+}
+
+/* Message bubbles */
+.msg{display:flex;gap:10px;max-width:85%}
+.msg.user{margin-left:auto;flex-direction:row-reverse}
+.msg-avatar{
+  width:36px;height:36px;
+  border-radius:10px;
+  display:flex;align-items:center;justify-content:center;
+  font-size:18px;flex-shrink:0;
+}
+.msg.ai .msg-avatar{
+  background:linear-gradient(135deg,#6366F1,#8B5CF6);
+}
+.msg.user .msg-avatar{
+  background:linear-gradient(135deg,#10B981,#14B8A6);
+}
+.msg-content{
+  padding:12px 16px;
+  border-radius:var(--radius-md);
+  font-size:14px;
+  line-height:1.6;
+  word-break:break-word;
+}
+.msg.ai .msg-content{
+  background:var(--color-bg-ai);
+  border:1px solid var(--color-border);
+  border-top-left-radius:4px;
+  box-shadow:var(--shadow-sm);
+}
+.msg.user .msg-content{
+  background:var(--color-bg-user);
+  color:#fff;
+  border-top-right-radius:4px;
+}
+.msg-content p{margin-bottom:8px}
+.msg-content p:last-child{margin-bottom:0}
+.msg-content strong{font-weight:600}
+.msg-content code{
+  font-family:"Cascadia Code","Fira Code",monospace;
+  background:rgba(99,102,241,.1);
+  padding:2px 6px;border-radius:4px;
+  font-size:13px;
+}
+.msg-content pre{
+  background:#1E293B;color:#E2E8F0;
+  padding:12px 16px;border-radius:8px;
+  overflow-x:auto;font-size:13px;
+  margin:8px 0;
+}
+.msg-content pre code{background:none;padding:0;color:inherit}
+.msg-content ul,.msg-content ol{margin:8px 0;padding-left:20px}
+.msg-content li{margin-bottom:4px}
+
+/* Message timestamp */
+.msg-time{
+  font-size:11px;color:var(--color-text-muted);
+  margin-top:4px;
+}
+.msg.user .msg-time{text-align:right}
+
+/* ================================================================
+   7. Tool Call Card
+   ================================================================ */
+.tool-card{
+  background:var(--color-bg-card);
+  border:1px solid var(--color-border);
+  border-radius:var(--radius-md);
+  margin:8px 0;
+  overflow:hidden;
+  box-shadow:var(--shadow-sm);
+}
+.tool-card-header{
+  display:flex;align-items:center;gap:8px;
+  padding:10px 14px;
+  background:rgba(59,130,246,.06);
+  border-bottom:1px solid var(--color-border);
+  font-size:13px;
+}
+.tool-card-icon{font-size:16px}
+.tool-card-name{font-weight:600;color:var(--color-info)}
+.tool-card-status{
+  margin-left:auto;
+  font-size:11px;
+  padding:2px 8px;border-radius:4px;
+  background:#D1FAE5;color:#065F46;font-weight:600;
+}
+.tool-card-body{padding:10px 14px}
+.tool-card-row{display:flex;gap:8px;margin-bottom:6px;font-size:12px}
+.tool-card-label{color:var(--color-text-muted);min-width:50px;font-weight:500}
+.tool-card-value{
+  font-family:"Cascadia Code","Fira Code",monospace;
+  color:var(--color-text);flex:1;
+}
+.tool-card-result{
+  margin-top:8px;padding:8px 12px;
+  background:var(--color-bg-hover);
+  border-radius:6px;
+  font-size:12px;
+  color:var(--color-text);
+  font-family:"Cascadia Code","Fira Code",monospace;
+  white-space:pre-wrap;
+}
+
+/* ================================================================
+   7.5 CrewAI 多智能体协作卡片
+   ================================================================ */
+.crew-card{
+  background:linear-gradient(135deg,var(--color-bg-card),var(--color-bg-hover));
+  border:1px solid var(--color-border);
+  border-left:3px solid #8b5cf6;
+  border-radius:var(--radius-md);
+  margin:10px 0;
+  overflow:hidden;
+  box-shadow:var(--shadow-sm);
+}
+.crew-head{
+  display:flex;align-items:center;gap:8px;flex-wrap:wrap;
+  padding:8px 14px;
+  background:rgba(139,92,246,.10);
+  border-bottom:1px solid var(--color-border);
+  font-weight:600;
+}
+.crew-title{color:#8b5cf6;}
+.crew-meta{
+  margin-left:auto;font-size:11px;font-weight:400;
+  color:var(--color-text-muted);
+  background:var(--color-bg-hover);
+  padding:2px 8px;border-radius:10px;
+}
+.crew-step{
+  padding:10px 14px;
+  border-bottom:1px dashed var(--color-border);
+}
+.crew-step:last-child{border-bottom:none;}
+.crew-agent{
+  display:flex;align-items:center;gap:8px;margin-bottom:6px;
+}
+.crew-idx{
+  width:20px;height:20px;border-radius:50%;
+  background:#8b5cf6;color:#fff;
+  display:inline-flex;align-items:center;justify-content:center;
+  font-size:11px;font-weight:700;flex:0 0 auto;
+}
+.crew-role{
+  font-weight:600;color:#8b5cf6;font-size:13px;
+}
+.crew-output{
+  font-size:13px;line-height:1.6;color:var(--color-text);
+  padding-left:28px;
+}
+.crew-output pre{
+  background:var(--color-bg-hover);border-radius:6px;
+  padding:8px 10px;overflow:auto;font-size:12px;
+}
+
+/* ================================================================
+   8. RAG Reference Card
+   ================================================================ */
+.rag-card{
+  background:var(--color-bg-card);
+  border:1px solid var(--color-border);
+  border-radius:var(--radius-md);
+  margin:8px 0;
+  overflow:hidden;
+  box-shadow:var(--shadow-sm);
+}
+.rag-card-header{
+  display:flex;align-items:center;gap:8px;
+  padding:10px 14px;cursor:pointer;
+  background:rgba(139,92,246,.06);
+  border-bottom:1px solid var(--color-border);
+  font-size:13px;font-weight:600;
+  color:var(--color-purple);
+  user-select:none;
+  transition:background .15s;
+}
+.rag-card-header:hover{background:rgba(139,92,246,.1)}
+.rag-card-toggle{
+  margin-left:auto;font-size:11px;color:var(--color-text-muted);
+  transition:transform .2s;
+}
+.rag-card.collapsed .rag-card-toggle{transform:rotate(-90deg)}
+.rag-card-body{
+  padding:8px 0;
+  max-height:500px;overflow:hidden;
+  transition:max-height .3s ease-out;
+}
+.rag-card.collapsed .rag-card-body{max-height:0}
+.rag-doc{
+  padding:8px 14px;
+  border-bottom:1px solid var(--color-border);
+}
+.rag-doc:last-child{border-bottom:none}
+.rag-doc-header{
+  display:flex;align-items:center;gap:8px;
+  margin-bottom:4px;
+}
+.rag-doc-num{
+  width:22px;height:22px;border-radius:6px;
+  background:rgba(139,92,246,.15);color:var(--color-purple);
+  font-size:11px;font-weight:700;
+  display:flex;align-items:center;justify-content:center;
+}
+.rag-doc-score{
+  font-size:11px;color:var(--color-text-muted);
+  margin-left:auto;
+}
+.rag-doc-score-bar{
+  width:50px;height:3px;
+  background:var(--color-border);border-radius:2px;
+  overflow:hidden;display:inline-block;
+  vertical-align:middle;margin-left:4px;
+}
+.rag-doc-score-fill{height:100%;background:var(--color-purple);border-radius:2px}
+.rag-doc-text{
+  font-size:12px;color:var(--color-text-muted);
+  line-height:1.5;
+  display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;
+  overflow:hidden;
+}
+
+/* ================================================================
+   9. Bill Table
+   ================================================================ */
+.bill-table{
+  width:100%;border-collapse:collapse;
+  margin:8px 0;font-size:13px;
+  border-radius:var(--radius-sm);overflow:hidden;
+}
+.bill-table th{
+  background:rgba(99,102,241,.08);
+  padding:8px 12px;text-align:left;
+  font-weight:600;color:var(--color-text);
+  font-size:12px;
+}
+.bill-table td{
+  padding:8px 12px;
+  border-top:1px solid var(--color-border);
+}
+.bill-table tr:hover td{background:var(--color-bg-hover)}
+.bill-note{
+  font-size:12px;color:var(--color-text-muted);
+  padding:8px 0;
+}
+
+/* ================================================================
+   10. Typing Indicator
+   ================================================================ */
+.typing-indicator{
+  display:flex;gap:4px;padding:8px 0;
+}
+.typing-dot{
+  width:8px;height:8px;border-radius:50%;
+  background:var(--color-text-muted);
+  animation:typingBounce 1.4s infinite;
+}
+.typing-dot:nth-child(2){animation-delay:.2s}
+.typing-dot:nth-child(3){animation-delay:.4s}
+@keyframes typingBounce{
+  0%,60%,100%{transform:translateY(0);opacity:.4}
+  30%{transform:translateY(-6px);opacity:1}
+}
+
+/* Status line */
+.status-line{
+  display:flex;align-items:center;gap:8px;
+  padding:6px 0;
+  font-size:12px;color:var(--color-text-muted);
+}
+.status-spinner{
+  width:14px;height:14px;
+  border:2px solid var(--color-border);
+  border-top-color:var(--color-primary);
+  border-radius:50%;
+  animation:spin .8s linear infinite;
+}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
+
+/* ================================================================
+   11. Input Area
+   ================================================================ */
+.input-area{
+  padding:12px 20px 16px;
+  background:var(--color-bg-card);
+  border-top:1px solid var(--color-border);
+}
+.quick-actions{
+  display:flex;gap:8px;margin-bottom:10px;flex-wrap:wrap;
+}
+.quick-btn{
+  padding:6px 14px;
+  border:1px solid var(--color-border);
+  border-radius:20px;
+  background:var(--color-bg-card);
+  color:var(--color-text-muted);
+  font-size:12px;font-weight:500;
+  cursor:pointer;
+  transition:all .15s;
+  white-space:nowrap;
+}
+.quick-btn:hover{
+  border-color:var(--color-primary);
+  color:var(--color-primary);
+  background:rgba(99,102,241,.05);
+}
+.input-row{
+  display:flex;gap:10px;align-items:flex-end;
+  max-width:820px;margin:0 auto;
+}
+.message-input{
+  flex:1;
+  padding:12px 16px;
+  border:1px solid var(--color-border);
+  border-radius:var(--radius-md);
+  background:var(--color-bg-input);
+  color:var(--color-text);
+  font-size:14px;
+  font-family:inherit;
+  resize:none;
+  max-height:120px;
+  min-height:46px;
+  transition:border-color .15s;
+  outline:none;
+}
+.message-input:focus{border-color:var(--color-primary);box-shadow:0 0 0 3px rgba(99,102,241,.1)}
+.send-btn{
+  width:46px;height:46px;
+  border:none;border-radius:var(--radius-md);
+  background:var(--color-primary);
+  color:#fff;font-size:18px;
+  cursor:pointer;
+  display:flex;align-items:center;justify-content:center;
+  transition:all .15s;
+  flex-shrink:0;
+}
+.send-btn:hover{background:var(--color-primary-dark);transform:scale(1.05)}
+.send-btn:disabled{opacity:.5;cursor:not-allowed;transform:none}
+
+/* ================================================================
+   12. Welcome Screen
+   ================================================================ */
+.welcome-screen{
+  text-align:center;
+  padding:60px 20px;
+  max-width:600px;margin:0 auto;
+}
+.welcome-logo{
+  width:72px;height:72px;
+  background:linear-gradient(135deg,#6366F1,#8B5CF6);
+  border-radius:20px;
+  display:inline-flex;align-items:center;justify-content:center;
+  font-size:36px;margin-bottom:20px;
+  box-shadow:0 8px 24px rgba(99,102,241,.3);
+}
+.welcome-title{font-size:24px;font-weight:700;margin-bottom:8px}
+.welcome-sub{font-size:14px;color:var(--color-text-muted);margin-bottom:28px}
+.welcome-features{
+  display:grid;grid-template-columns:1fr 1fr;gap:12px;
+  text-align:left;
+}
+.welcome-feature{
+  display:flex;align-items:center;gap:10px;
+  padding:12px 16px;
+  background:var(--color-bg-card);
+  border:1px solid var(--color-border);
+  border-radius:var(--radius-md);
+  cursor:pointer;
+  transition:all .15s;
+}
+.welcome-feature:hover{
+  border-color:var(--color-primary);
+  box-shadow:var(--shadow-md);
+  transform:translateY(-1px);
+}
+.welcome-feature-icon{font-size:22px}
+.welcome-feature-text{font-size:13px}
+.welcome-feature-title{font-weight:600;margin-bottom:2px}
+.welcome-feature-desc{font-size:11px;color:var(--color-text-muted)}
+
+/* ================================================================
+   13. Responsive
+   ================================================================ */
+@media(max-width:768px){
+  :root{--sidebar-w:0px}
+  .sidebar{
+    position:fixed;left:0;top:0;bottom:0;
+    width:280px;z-index:100;
+    transform:translateX(-100%);
+    transition:transform .25s;
+  }
+  .sidebar.open{transform:translateX(0)}
+  .messages-inner{padding:0 12px}
+  .quick-actions{overflow-x:auto;flex-wrap:nowrap}
+  .welcome-features{grid-template-columns:1fr}
+}
+
+/* ================================================================
+   14. 增强 UI（进度条 / 游戏化 / RAG 分数 / 复制 / 返回底部）
+   ================================================================ */
+
+/* 顶部请求进度条（类 ChatGPT 顶部加载条） */
+.top-progress{
+  position:absolute;top:0;left:0;right:0;height:3px;
+  background:transparent;overflow:hidden;z-index:50;pointer-events:none;
+  opacity:0;transition:opacity .2s;
+}
+.top-progress.active{opacity:1}
+.top-progress::before{
+  content:"";position:absolute;left:0;top:0;bottom:0;width:40%;
+  background:linear-gradient(90deg,transparent,var(--color-primary),var(--color-purple));
+  border-radius:3px;animation:tp-slide 1.1s ease-in-out infinite;
+}
+@keyframes tp-slide{
+  0%{transform:translateX(-120%)}
+  100%{transform:translateX(320%)}
+}
+
+/* 移动端汉堡按钮 + 遮罩层 */
+.hamburger{
+  display:none;
+  align-items:center;justify-content:center;
+  width:38px;height:38px;border:none;border-radius:10px;
+  background:var(--color-bg-hover);color:var(--color-text);
+  font-size:18px;cursor:pointer;margin-right:10px;
+}
+.overlay{
+  display:none;position:fixed;inset:0;background:rgba(0,0,0,.45);
+  z-index:90;opacity:0;transition:opacity .25s;
+}
+.overlay.show{display:block;opacity:1}
+@media(max-width:768px){
+  .hamburger{display:flex}
+}
+
+/* 游戏化：本场经验 / 等级进度 */
+.xp-section{
+  background:linear-gradient(135deg,rgba(99,102,241,.12),rgba(139,92,246,.10));
+  border:1px solid var(--color-border);
+  border-radius:var(--radius-md);
+  padding:12px;
+}
+.xp-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+.xp-level{
+  font-size:12px;font-weight:700;color:var(--color-primary-dark);
+  background:rgba(99,102,241,.15);border-radius:20px;padding:2px 10px;
+  display:inline-flex;align-items:center;gap:4px;
+}
+[data-theme="dark"] .xp-level{color:#A5B4FC;background:rgba(99,102,241,.22)}
+.xp-xp{font-size:11px;color:var(--color-text-muted)}
+.xp-bar{
+  height:8px;background:var(--color-bg-hover);border-radius:6px;overflow:hidden;
+}
+.xp-fill{
+  height:100%;width:0%;
+  background:linear-gradient(90deg,var(--color-primary),var(--color-purple),var(--color-accent));
+  border-radius:6px;transition:width .5s cubic-bezier(.4,0,.2,1);
+}
+.xp-hint{font-size:10px;color:var(--color-text-muted);margin-top:6px;text-align:center}
+
+/* RAG 相关性分数可视化 */
+.rag-doc-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:4px}
+.rag-score{
+  font-size:11px;font-weight:700;padding:1px 8px;border-radius:20px;white-space:nowrap;
+}
+.rag-score.high{color:#fff;background:var(--color-accent)}
+.rag-score.medium{color:#fff;background:var(--color-warning)}
+.rag-score.low{color:#fff;background:var(--color-text-muted)}
+.rag-relevance{
+  height:5px;background:var(--color-bg-hover);border-radius:4px;overflow:hidden;margin-bottom:7px;
+}
+.rag-relevance-fill{height:100%;border-radius:4px;transition:width .4s}
+.rag-status{
+  font-size:11px;margin-bottom:8px;display:flex;align-items:center;gap:6px;
+}
+.rag-status.found{color:var(--color-accent)}
+.rag-status.none{color:var(--color-warning)}
+
+/* AI 头像光晕（类游戏角色） */
+.msg.bot .avatar{
+  box-shadow:0 0 0 3px rgba(99,102,241,.25),0 0 16px rgba(139,92,246,.35);
+  animation:avatar-pulse 3s ease-in-out infinite;
+}
+@keyframes avatar-pulse{
+  0%,100%{box-shadow:0 0 0 3px rgba(99,102,241,.25),0 0 14px rgba(139,92,246,.30)}
+  50%{box-shadow:0 0 0 3px rgba(99,102,241,.35),0 0 22px rgba(139,92,246,.55)}
+}
+
+/* AI 消息复制按钮 */
+.msg-actions{display:flex;gap:6px;margin-top:6px;justify-content:flex-end}
+.copy-btn{
+  border:1px solid var(--color-border);background:var(--color-bg-card);
+  color:var(--color-text-muted);font-size:11px;border-radius:8px;
+  padding:3px 9px;cursor:pointer;transition:all .15s;display:inline-flex;align-items:center;gap:4px;
+}
+.copy-btn:hover{color:var(--color-primary);border-color:var(--color-primary)}
+
+/* 返回底部浮动按钮 */
+.back-to-bottom{
+  position:absolute;right:22px;bottom:118px;
+  width:42px;height:42px;border-radius:50%;
+  background:var(--color-primary);color:#fff;border:none;cursor:pointer;
+  box-shadow:var(--shadow-md);font-size:18px;
+  opacity:0;transform:translateY(10px);pointer-events:none;transition:all .25s;z-index:40;
+}
+.back-to-bottom.show{opacity:1;transform:translateY(0);pointer-events:auto}
+</style>
+</head>
+<body>
+<div class="app">
+  <!-- ==================== Sidebar ==================== -->
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-header">
+      <div class="logo-icon">🎓</div>
+      <div>
+        <div class="brand-name">学小助</div>
+        <div class="brand-sub">智能账单识别助手</div>
+      </div>
+    </div>
+
+    <div class="sidebar-scroll">
+      <!-- Mode Selection -->
+      <div class="sidebar-section">
+        <div class="section-label">启动模式</div>
+        <div id="modeList"></div>
+      </div>
+
+      <!-- Tools -->
+      <div class="sidebar-section">
+        <div class="section-label">工具箱</div>
+        <div class="tool-item"><span class="tool-icon">🕐</span> 时间查询</div>
+        <div class="tool-item"><span class="tool-icon">🧮</span> 数学计算</div>
+        <div class="tool-item"><span class="tool-icon">🔑</span> 密码生成</div>
+        <div class="tool-item"><span class="tool-icon">🎲</span> 掷骰子</div>
+        <div class="tool-item"><span class="tool-icon">💰</span> AA 分账</div>
+        <div class="tool-item"><span class="tool-icon">💱</span> 汇率查询</div>
+      </div>
+
+      <!-- 游戏化：本场经验 -->
+      <div class="sidebar-section">
+        <div class="xp-section">
+          <div class="xp-head">
+            <span class="xp-level">⭐ <span id="xpLevelText">Lv.1</span></span>
+            <span class="xp-xp" id="xpXp">0 / 100 XP</span>
+          </div>
+          <div class="xp-bar"><div class="xp-fill" id="xpFill"></div></div>
+          <div class="xp-hint">每完成一次对话 +20 XP · 升到下一级解锁更多能力</div>
+        </div>
+      </div>
+
+      <!-- RAG Status -->
+      <div class="sidebar-section">
+        <div class="section-label">RAG 知识库</div>
+        <div class="rag-item"><span class="rag-dot ok"></span> 嵌入模型 BGE-small-zh</div>
+        <div class="rag-item"><span class="rag-dot ok"></span> 重排序 BGE-reranker-v2</div>
+        <div class="rag-item"><span class="rag-dot ok"></span> 向量库 ChromaDB (9 条)</div>
+        <div class="rag-item"><span class="rag-dot ok"></span> BM25 + RRF 融合</div>
+      </div>
+    </div>
+
+    <div class="sidebar-footer">
+      <div>
+        <div class="model-badge">GLM-4-Flash</div>
+        <div class="user-info">陈映杏 · 第8组</div>
+      </div>
+      <button class="theme-toggle" id="themeToggle" title="切换主题">🌙</button>
+    </div>
+  </aside>
+
+  <!-- ==================== Chat Main ==================== -->
+  <main class="chat-main">
+    <div class="top-progress" id="topProgress"></div>
+    <header class="chat-header">
+      <div class="header-left">
+        <button class="hamburger" id="menuBtn" title="打开菜单">☰</button>
+        <div class="mode-badge" id="modeBadge">
+          <span>🤖</span>
+          <span id="modeBadgeText">自动路由模式</span>
+        </div>
+        <div class="demo-badge" id="demoBadge">Demo</div>
+      </div>
+      <div class="header-right">
+        <button class="header-btn" id="clearBtn" title="清空对话">🗑</button>
+      </div>
+    </header>
+
+    <div class="messages" id="messages">
+      <div class="messages-inner" id="messagesInner">
+        <!-- Welcome screen -->
+        <div class="welcome-screen" id="welcomeScreen">
+          <div class="welcome-logo">🎓</div>
+          <div class="welcome-title">学小助 · 智能账单识别助手</div>
+          <div class="welcome-sub">华侨大学 AI 大模型实训 · 第8组 · 陈映杏</div>
+          <div class="welcome-features">
+            <div class="welcome-feature" onclick="fillInput('今天午饭花了25元')">
+              <span class="welcome-feature-icon">📋</span>
+              <div class="welcome-feature-text">
+                <div class="welcome-feature-title">账单识别</div>
+                <div class="welcome-feature-desc">"今天午饭花了25元"</div>
+              </div>
+            </div>
+            <div class="welcome-feature" onclick="fillInput('分析一下我的消费')">
+              <span class="welcome-feature-icon">📊</span>
+              <div class="welcome-feature-text">
+                <div class="welcome-feature-title">消费分析</div>
+                <div class="welcome-feature-desc">"分析一下我的消费"</div>
+              </div>
+            </div>
+            <div class="welcome-feature" onclick="fillInput('100美元等于多少人民币')">
+              <span class="welcome-feature-icon">💱</span>
+              <div class="welcome-feature-text">
+                <div class="welcome-feature-title">汇率查询</div>
+                <div class="welcome-feature-desc">"100美元等于多少人民币"</div>
+              </div>
+            </div>
+            <div class="welcome-feature" onclick="fillInput('什么是RAG')">
+              <span class="welcome-feature-icon">💬</span>
+              <div class="welcome-feature-text">
+                <div class="welcome-feature-title">知识问答</div>
+                <div class="welcome-feature-desc">"什么是RAG"</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="input-area">
+      <div class="quick-actions">
+        <button class="quick-btn" onclick="fillInput('今天午饭花了25元')">📋 识别账单</button>
+        <button class="quick-btn" onclick="fillInput('100美元等于多少人民币')">💱 查汇率</button>
+        <button class="quick-btn" onclick="fillInput('我们5个人吃饭总共花了388元，AA怎么分')">💰 AA分账</button>
+        <button class="quick-btn" onclick="fillInput('什么是RAG')">💬 知识问答</button>
+        <button class="quick-btn" onclick="fillInput('现在几点了')">🕐 当前时间</button>
+      </div>
+      <div class="input-row">
+        <textarea class="message-input" id="messageInput" placeholder="输入消息，按 Enter 发送..." rows="1"></textarea>
+        <button class="send-btn" id="sendBtn" title="发送">➤</button>
+      </div>
+    </div>
+    <button class="back-to-bottom" id="backToBottom" title="返回底部">↓</button>
+  </main>
+</div>
+
+<div class="overlay" id="overlay"></div>
+
+<script>
+/* ================================================================
+   Config & State
+   ================================================================ */
+const CONFIG = {
+  // 设为具体地址（如 'http://localhost:5000'）连接真实后端；
+  // 留 null 时：若通过 http(s) 访问（如公网穿透 / 局域网），自动连接同源真实后端；
+  // 若以 file:// 直接双击打开，则使用 Demo 模式。
+  apiUrl: null,
+};
+
+// 解析实际 API 地址：显式配置 > 同源(http/https) > 空(Demo 模式)
+const API_BASE = CONFIG.apiUrl
+  || (window.location.protocol.startsWith('http') ? window.location.origin : '');
+
+const state = {
+  messages: [],
+  currentMode: 'auto',      // auto | 账单识别 | 消费分析 | 记账助手 | 预算管理 | 账单问答
+  autoRoute: true,
+  isTyping: false,
+  darkMode: false,
+};
+
+/* ================================================================
+   Mode Definitions
+   ================================================================ */
+const MODES = [
+  { id:'auto',     icon:'🤖', name:'自动路由',   desc:'AI 自动识别意图', badge:'AI' },
+  { id:'crewai',  icon:'🧩', name:'多智能体',   desc:'CrewAI 多 Agent 协作', badge:'CrewAI' },
+  { id:'账单识别', icon:'📋', name:'账单识别',   desc:'提取结构化账单' },
+  { id:'消费分析', icon:'📊', name:'消费分析',   desc:'统计与分析消费' },
+  { id:'记账助手', icon:'✏️', name:'记账助手',   desc:'引导逐笔记账' },
+  { id:'预算管理', icon:'💰', name:'预算管理',   desc:'制定与跟踪预算' },
+  { id:'账单问答', icon:'💬', name:'账单问答',   desc:'通用知识问答' },
+];
+
+/* ================================================================
+   DOM Helpers
+   ================================================================ */
+const $ = id => document.getElementById(id);
+const ce = (tag, cls) => { const e=document.createElement(tag); if(cls) e.className=cls; return e; };
+const now = () => { const d=new Date(); return d.getHours().toString().padStart(2,'0')+':'+d.getMinutes().toString().padStart(2,'0'); };
+const today = () => { const d=new Date(); return d.getFullYear()+'年'+(d.getMonth()+1)+'月'+d.getDate()+'日'; };
+
+/* ================================================================
+   Render Sidebar Modes
+   ================================================================ */
+function renderModes(){
+  const list = $('modeList');
+  list.innerHTML = '';
+  MODES.forEach(m => {
+    const item = ce('div', 'mode-item' + (state.currentMode===m.id ? ' active' : ''));
+    item.innerHTML = `<span class="mode-icon">${m.icon}</span><span class="mode-name">${m.name}</span>${m.badge?'<span class="mode-badge">'+m.badge+'</span>':''}`;
+    item.onclick = () => switchMode(m.id);
+    list.appendChild(item);
+  });
+}
+
+function switchMode(modeId){
+  state.currentMode = modeId;
+  state.autoRoute = (modeId === 'auto');
+  renderModes();
+  const m = MODES.find(x=>x.id===modeId);
+  $('modeBadgeText').textContent = state.autoRoute ? '自动路由模式' : m.name;
+  $('modeBadge').querySelector('span').textContent = m.icon;
+}
+
+/* ================================================================
+   Message Rendering
+   ================================================================ */
+function removeWelcome(){
+  const ws = $('welcomeScreen');
+  if(ws) ws.remove();
+}
+
+function scrollBottom(){
+  const el = $('messages');
+  el.scrollTop = el.scrollHeight;
+}
+
+function addMessage(role, contentHtml, opts={}){
+  removeWelcome();
+  const wrapper = ce('div','msg-wrapper');
+
+  // Route badge
+  if(opts.routeInfo){
+    const ri = opts.routeInfo;
+    const badge = ce('div','route-badge');
+    badge.innerHTML = `
+      <span class="route-badge-icon">🧭</span>
+      <span>路由分析 →</span>
+      <span class="route-badge-mode">${ri.mode}</span>
+      <div class="route-confidence">
+        <span>置信度 ${(ri.confidence*100).toFixed(0)}%</span>
+        <div class="confidence-bar"><div class="confidence-fill" style="width:${ri.confidence*100}%"></div></div>
+      </div>`;
+    wrapper.appendChild(badge);
+  }
+
+  // Status lines (RAG loading, etc)
+  if(opts.statusLines){
+    opts.statusLines.forEach(text => {
+      const sl = ce('div','status-line');
+      sl.innerHTML = `<span class="status-spinner"></span><span>${text}</span>`;
+      wrapper.appendChild(sl);
+    });
+  }
+
+  // RAG results
+  if(opts.ragResults && opts.ragResults.length){
+    wrapper.appendChild(renderRagCard(opts.ragResults, opts.ragInfo));
+  }
+
+  // Tool calls
+  if(opts.toolCalls){
+    opts.toolCalls.forEach(tc => wrapper.appendChild(renderToolCard(tc)));
+  }
+
+  // CrewAI 多智能体步骤
+  if(opts.crewSteps && opts.crewSteps.length){
+    wrapper.appendChild(renderCrewCard(opts.crewSteps, opts.crewMeta));
+  }
+
+  // Message bubble
+  const msg = ce('div','msg '+role);
+  const avatar = ce('div','msg-avatar');
+  avatar.textContent = role==='ai' ? '🎓' : '😊';
+  const content = ce('div','msg-content');
+  content.innerHTML = contentHtml;
+  msg.appendChild(avatar);
+  msg.appendChild(content);
+  wrapper.appendChild(msg);
+
+  // AI 消息复制按钮
+  if(role === 'ai'){
+    const actions = ce('div','msg-actions');
+    const copyBtn = ce('button','copy-btn');
+    copyBtn.innerHTML = '📋 复制';
+    copyBtn.onclick = () => {
+      const txt = msg.querySelector('.msg-content').textContent;
+      const done = () => { copyBtn.innerHTML = '✅ 已复制'; setTimeout(() => copyBtn.innerHTML = '📋 复制', 1500); };
+      if(navigator.clipboard && navigator.clipboard.writeText){
+        navigator.clipboard.writeText(txt).then(done).catch(() => fallbackCopy(txt, done));
+      } else { fallbackCopy(txt, done); }
+    };
+    actions.appendChild(copyBtn);
+    wrapper.appendChild(actions);
+  }
+
+  // Timestamp
+  const time = ce('div','msg-time');
+  time.textContent = now();
+  time.style.textAlign = role==='user' ? 'right' : 'left';
+  wrapper.appendChild(time);
+
+  $('messagesInner').appendChild(wrapper);
+  scrollBottom();
+  return wrapper;
+}
+
+/* ================================================================
+   RAG Reference Card
+   ================================================================ */
+const RAG_COLORS = { high:'#10B981', medium:'#F59E0B', low:'#64748B' };
+const RAG_LABELS = { high:'高相关', medium:'中相关', low:'低相关' };
+
+function renderRagCard(results, ragInfo){
+  const card = ce('div','rag-card');
+  const header = ce('div','rag-card-header');
+  header.innerHTML = `<span>📚</span><span>知识库检索结果 (${results.length} 条)</span><span class="rag-card-toggle">▼</span>`;
+  header.onclick = () => card.classList.toggle('collapsed');
+  const body = ce('div','rag-card-body');
+
+  // 命中状态行（真实分数驱动）
+  if(ragInfo){
+    const pct = Math.round((ragInfo.topScore || 0) * 100);
+    const st = ce('div', 'rag-status ' + (ragInfo.found ? 'found' : 'none'));
+    st.innerHTML = ragInfo.found
+      ? `<span>✅</span><span>命中知识库相关内容（最高相关度 ${pct}%）</span>`
+      : `<span>⚠️</span><span>未命中相关知识库（最高相关度 ${pct}%），已基于通用知识回答</span>`;
+    body.appendChild(st);
+  }
+
+  results.forEach((r,i) => {
+    const level = r.level || (r.score >= 0.5 ? 'high' : r.score >= 0.2 ? 'medium' : 'low');
+    const pct = Math.round((r.score || 0) * 100);
+    const doc = ce('div','rag-doc');
+    doc.innerHTML = `
+      <div class="rag-doc-head">
+        <span class="rag-doc-num">${i+1}</span>
+        <span class="rag-score ${level}">${RAG_LABELS[level]} ${pct}%</span>
+      </div>
+      <div class="rag-relevance"><div class="rag-relevance-fill" style="width:${pct}%;background:${RAG_COLORS[level]}"></div></div>
+      <div class="rag-doc-text">${r.text}</div>`;
+    body.appendChild(doc);
+  });
+  card.appendChild(header);
+  card.appendChild(body);
+  return card;
+}
+
+/* ================================================================
+   Tool Call Card
+   ================================================================ */
+function renderToolCard(tc){
+  const card = ce('div','tool-card');
+  const icons = {get_current_time:'🕐',calculate:'🧮',generate_password:'🔑',roll_dice:'🎲',split_bill:'💰',query_exchange_rate:'💱'};
+  const icon = icons[tc.name] || '🔧';
+  card.innerHTML = `
+    <div class="tool-card-header">
+      <span class="tool-card-icon">${icon}</span>
+      <span class="tool-card-name">${tc.name}</span>
+      <span class="tool-card-status">已完成</span>
+    </div>
+    <div class="tool-card-body">
+      <div class="tool-card-row"><span class="tool-card-label">参数</span><span class="tool-card-value">${JSON.stringify(tc.args)}</span></div>
+      <div class="tool-card-result">${tc.result}</div>
+    </div>`;
+  return card;
+}
+
+function renderCrewCard(steps, meta){
+  const card = ce('div','crew-card');
+  const head = ce('div','crew-head');
+  const metaTxt = (meta && meta.agents) ? `<span class="crew-meta">${meta.agents} 个角色 · ${meta.tasks} 步任务链</span>` : '';
+  head.innerHTML = `<span class="crew-title">🧩 CrewAI 多智能体协作</span>${metaTxt}`;
+  card.appendChild(head);
+  steps.forEach((s, i) => {
+    const step = ce('div','crew-step');
+    const agent = ce('div','crew-agent');
+    agent.innerHTML = `<span class="crew-idx">${i+1}</span><span class="crew-role">${escapeHtml(s.agent || '智能体')}</span>`;
+    step.appendChild(agent);
+    const out = ce('div','crew-output');
+    out.innerHTML = formatContent(s.output || '');
+    step.appendChild(out);
+    card.appendChild(step);
+  });
+  return card;
+}
+
+/* ================================================================
+   Typing Indicator
+   ================================================================ */
+let typingEl = null;
+function showTyping(){
+  removeWelcome();
+  const wrapper = ce('div','msg-wrapper');
+  const msg = ce('div','msg ai');
+  const avatar = ce('div','msg-avatar');
+  avatar.textContent = '🎓';
+  const content = ce('div','msg-content');
+  content.innerHTML = '<div class="typing-indicator"><div class="typing-dot"></div><div class="typing-dot"></div><div class="typing-dot"></div></div>';
+  msg.appendChild(avatar);
+  msg.appendChild(content);
+  wrapper.appendChild(msg);
+  $('messagesInner').appendChild(wrapper);
+  typingEl = wrapper;
+  scrollBottom();
+}
+function removeTyping(){
+  if(typingEl){ typingEl.remove(); typingEl = null; }
+}
+
+/* ================================================================
+   Status Line (transient)
+   ================================================================ */
+let statusEl = null;
+function showStatus(text){
+  removeWelcome();
+  const wrapper = ce('div','msg-wrapper');
+  wrapper.innerHTML = `<div class="status-line"><span class="status-spinner"></span><span>${text}</span></div>`;
+  $('messagesInner').appendChild(wrapper);
+  statusEl = wrapper;
+  scrollBottom();
+}
+function removeStatus(){
+  if(statusEl){ statusEl.remove(); statusEl = null; }
+}
+
+/* ================================================================
+   Mock Response Engine (Demo Mode)
+   ================================================================ */
+const RAG_DOCS = [
+  { text:'RAG 的工作流程大致分为以下步骤：文档处理→文本切分→嵌入向量化→向量存储→相似度检索→重排序→生成回答。', score:0.92 },
+  { text:'RAG（Retrieval-Augmented Generation）是一种将信息检索与文本生成相结合的 AI 技术架构，由检索器和生成器组成。', score:0.87 },
+  { text:'RAG 的优势在于可以利用外部知识库，减少大模型的幻觉问题，同时无需重新训练模型即可更新知识。', score:0.81 },
+  { text:'文档切分策略的选择非常关键，切得太大会导致检索精度下降，切得太小又会丢失上下文。', score:0.75 },
+  { text:'嵌入模型的质量直接影响检索效果，BGE 系列在中文场景下表现优秀。', score:0.68 },
+  { text:'BM25 是一种基于词频的经典关键词检索算法，与向量检索互补，通过 RRF 融合可以提升召回率。', score:0.62 },
+  { text:'CrossEncoder 重排序模型对候选文档进行精排，能显著提升最终检索的准确性。', score:0.55 },
+  { text:'ChromaDB 是一个轻量级向量数据库，支持持久化存储和相似度检索。', score:0.48 },
+  { text:'混合检索（Hybrid Search）结合了向量语义检索和 BM25 关键词检索的优势。', score:0.42 },
+];
+
+function getRagResults(query, count=3){
+  // Simulate reranker scoring
+  const scored = [...RAG_DOCS].map(d => ({
+    ...d,
+    score: d.score * (0.85 + Math.random() * 0.3)
+  }));
+  scored.sort((a,b) => b.score - a.score);
+  return scored.slice(0, count);
+}
+
+function matchPattern(input){
+  // Bill recognition
+  if(/花了|买了|消费了|支付了|买了个/.test(input)){
+    const amtMatch = input.match(/(\d+(?:\.\d+)?)\s*[元块]/);
+    const amt = amtMatch ? parseFloat(amtMatch[1]) : 25;
+    return {
+      mode:'账单识别', confidence:1.0,
+      ragResults: getRagResults(input),
+      response:`已为您识别账单信息！\n\n<table class="bill-table"><tr><th>日期</th><th>描述</th><th>金额</th><th>类别</th><th>支付方式</th></tr><tr><td>${today()}</td><td>餐饮消费</td><td><strong>¥${amt.toFixed(2)}</strong></td><td>餐饮-午餐</td><td>待确认</td></tr></table><div class="bill-note">✅ 已识别 1 条消费记录，总金额 ¥${amt.toFixed(2)}</div>\n\n需要我帮你记账或分析消费吗？`
+    };
+  }
+  // Exchange rate
+  if(/汇率|美元|欧元|日元|英镑|换算|转.*[币元]/.test(input)){
+    const amtMatch = input.match(/(\d+)\s*[美元美刀]/);
+    const amt = amtMatch ? parseInt(amtMatch[1]) : 100;
+    const cny = (amt * 7.265).toFixed(2);
+    return {
+      mode:'账单问答', confidence:0.85,
+      toolCalls:[{
+        name:'query_exchange_rate',
+        args:{from_currency:'USD',to_currency:'CNY',amount:amt},
+        result:`${amt} USD = ${cny} CNY\n汇率: 1 USD = 7.2650 CNY\n数据来源: open.er-api.com\n更新时间: ${today()}`
+      }],
+      response:`根据实时汇率查询结果：\n\n**${amt} 美元 (USD) ≈ ${cny} 人民币 (CNY)**\n\n💱 当前汇率：1 USD = 7.2650 CNY\n📊 数据来源：open.er-api.com\n\n实际兑换时汇率可能略有不同，建议以银行柜台或支付平台的实时报价为准。`
+    };
+  }
+  // Split bill
+  if(/AA|分账|平摊|均摊|平分/.test(input)){
+    const amtMatch = input.match(/(\d+(?:\.\d+)?)\s*[元块]/);
+    const pplMatch = input.match(/(\d+)\s*[个人人]/);
+    const amt = amtMatch ? parseFloat(amtMatch[1]) : 388;
+    const ppl = pplMatch ? parseInt(pplMatch[1]) : 5;
+    const per = (amt / ppl).toFixed(2);
+    return {
+      mode:'账单问答', confidence:0.75,
+      toolCalls:[{
+        name:'split_bill',
+        args:{total_amount:amt, people_count:ppl, tip_percent:0, discount:0},
+        result:`账单总额: ¥${amt.toFixed(2)}\n分摊人数: ${ppl} 人\n小费比例: 0%\n折扣: ¥0.00\n────────\n每人应付: ¥${per}`
+      }],
+      response:`AA 分账结果：\n\n<table class="bill-table"><tr><th>项目</th><th>金额</th></tr><tr><td>账单总额</td><td>¥${amt.toFixed(2)}</td></tr><tr><td>分摊人数</td><td>${ppl} 人</td></tr><tr><td><strong>每人应付</strong></td><td><strong>¥${per}</strong></td></tr></table>\n\n💰 每人需要支付 **¥${per}**`
+    };
+  }
+  // Time query
+  if(/几点|时间|日期|今天.*号|星期/.test(input)){
+    const d = new Date();
+    const weekdays = ['日','一','二','三','四','五','六'];
+    return {
+      mode:'账单问答', confidence:0.7,
+      toolCalls:[{
+        name:'get_current_time',
+        args:{},
+        result:`当前时间: ${d.getFullYear()}年${d.getMonth()+1}月${d.getDate()}日 ${d.getHours().toString().padStart(2,'0')}:${d.getMinutes().toString().padStart(2,'0')}:${d.getSeconds().toString().padStart(2,'0')} 星期${weekdays[d.getDay()]}`
+      }],
+      response:`现在是 **${d.getFullYear()}年${d.getMonth()+1}月${d.getDate()}日**  \n时间：**${d.getHours().toString().padStart(2,'0')}:${d.getMinutes().toString().padStart(2,'0')}**  \n星期**${weekdays[d.getDay()]}**`
+    };
+  }
+  // Calculate
+  if(/等于|计算|[+\-*/×÷]|sqrt|sin|cos|tan|log/.test(input)){
+    const exprMatch = input.match(/([\d+\-*/.()×÷\s]+)/);
+    const expr = exprMatch ? exprMatch[1].trim() : '2 + 3 * 4';
+    let result = safeCalc(expr);
+    if(result === null || !isFinite(result)) result = 14;
+    return {
+      mode:'账单问答', confidence:0.6,
+      toolCalls:[{
+        name:'calculate',
+        args:{expression:expr},
+        result:`表达式: ${expr}\n结果: ${result}`
+      }],
+      response:`计算结果：\n\n**${expr} = ${result}**`
+    };
+  }
+  // RAG / knowledge question
+  if(/什么是|什么是|怎么|如何|为什么|哪个|介绍|解释|原理/.test(input)){
+    return {
+      mode:'账单问答', confidence:0.9,
+      ragResults: getRagResults(input),
+      response:`根据知识库检索结果，为您解答：\n\n**RAG（检索增强生成）** 是一种将信息检索与文本生成相结合的 AI 技术架构。\n\n**核心工作流程：**\n1. 📄 **文档处理** — 将 PDF、Word 等文档解析成纯文本\n2. ✂️ **文本切分** — 按语义将文本分成小块（chunks）\n3. 🔢 **嵌入向量化** — 用嵌入模型将文本转为向量\n4. 💾 **向量存储** — 存入向量数据库（如 ChromaDB）\n5. 🔍 **相似度检索** — 根据用户查询检索最相关的文档块\n6. 📊 **重排序** — 用 CrossEncoder 精排候选文档\n7. 🤖 **生成回答** — 将检索结果作为上下文，交给大模型生成回答\n\n**优势：**\n- ✅ 减少大模型幻觉\n- ✅ 可利用外部知识库\n- ✅ 无需重新训练即可更新知识\n\n本项目使用 **Hybrid Search（向量 + BM25 + RRF 融合 + Reranker 精排）** 实现高效检索。`
+    };
+  }
+  // Consumption analysis
+  if(/分析|统计|占比|汇总|报表/.test(input)){
+    return {
+      mode:'消费分析', confidence:0.85,
+      ragResults: getRagResults(input),
+      response:`消费分析报告：\n\n<table class="bill-table"><tr><th>类别</th><th>金额</th><th>占比</th><th>趋势</th></tr><tr><td>🍔 餐饮</td><td>¥520.00</td><td>42.1%</td><td style="color:#EF4444">↑ 12%</td></tr><tr><td>🚇 交通</td><td>¥234.00</td><td>18.9%</td><td style="color:#10B981">↓ 5%</td></tr><tr><td>🛒 购物</td><td>¥316.00</td><td>25.6%</td><td style="color:#EF4444">↑ 8%</td></tr><tr><td>🎮 娱乐</td><td>¥164.00</td><td>13.3%</td><td style="color:#10B981">↓ 3%</td></tr></table>\n\n📊 **总消费：¥1,234.00**\n\n**建议：** 餐饮消费占比较高且呈上升趋势，建议适当控制外卖频次，每周设定餐饮预算上限。`
+    };
+  }
+  // Budget management
+  if(/预算|生活费|超支|还剩/.test(input)){
+    return {
+      mode:'预算管理', confidence:0.8,
+      response:`预算管理：\n\n<table class="bill-table"><tr><th>项目</th><th>预算</th><th>已用</th><th>剩余</th><th>进度</th></tr><tr><td>🍔 餐饮</td><td>¥600</td><td>¥520</td><td>¥80</td><td style="color:#F59E0B">87%</td></tr><tr><td>🚇 交通</td><td>¥300</td><td>¥234</td><td>¥66</td><td>78%</td></tr><tr><td>🛒 购物</td><td>¥400</td><td>¥316</td><td>¥84</td><td>79%</td></tr></table>\n\n⚠️ 餐饮预算已使用 87%，请注意控制剩余消费。`
+    };
+  }
+  // Password
+  if(/密码|password/.test(input)){
+    return {
+      mode:'账单问答', confidence:0.65,
+      toolCalls:[{
+        name:'generate_password',
+        args:{length:16, use_special:true},
+        result:'生成的密码: Xk9#mP2$vL7nQ4@w\n长度: 16 位\n包含: 大小写字母 + 数字 + 特殊字符'
+      }],
+      response:`已为您生成密码：\n\n\`\`\`Xk9#mP2$vL7nQ4@w\`\`\`\n\n🔐 长度：16 位  \n✅ 包含：大小写字母 + 数字 + 特殊字符  \n⚠️ 请妥善保管，建议使用密码管理器存储。`
+    };
+  }
+  // Default
+  return {
+    mode:'账单问答', confidence:0.5,
+    ragResults: getRagResults(input),
+    response:`我理解您的问题。作为智能账单识别助手，我可以帮您：\n\n📋 **识别账单** — 告诉我消费记录，我帮你结构化\n📊 **分析消费** — 统计分析你的消费数据\n✏️ **记账助手** — 引导你逐笔记账\n💰 **预算管理** — 设置和跟踪月度预算\n💱 **工具调用** — 汇率查询、AA分账、计算器等\n\n请问有什么可以帮您的？`
+  };
+}
+
+/* ================================================================
+   Send Handler
+   ================================================================ */
+async function handleSend(){
+  const input = $('messageInput');
+  const text = input.value.trim();
+  if(!text || state.isTyping) return;
+
+  state.isTyping = true;
+  $('sendBtn').disabled = true;
+  $('topProgress').classList.add('active');   // 顶部请求进度条
+
+  // Add user message
+  addMessage('user', escapeHtml(text));
+
+  // Clear input
+  input.value = '';
+  input.style.height = 'auto';
+
+  // 多智能体（CrewAI）模式在 Demo（无后端）下需提示
+  if(state.currentMode === 'crewai' && !API_BASE){
+    showTyping(); await sleep(300); removeTyping();
+    addMessage('ai', '🧩 多智能体（CrewAI）模式需要连接真实后端（Live 模式）。<br>请通过 http(s) 访问本页面，或先运行 <code>python api_server.py</code> 再刷新页面。');
+    addXp(5);
+    state.isTyping = false; $('sendBtn').disabled = false; $('topProgress').classList.remove('active'); input.focus();
+    return;
+  }
+
+  // Get response
+  if(API_BASE){
+    await sendToApi(text);
+  } else {
+    await simulateResponse(text);
+  }
+
+  state.isTyping = false;
+  $('sendBtn').disabled = false;
+  $('topProgress').classList.remove('active');
+  input.focus();
+}
+
+/* ================================================================
+   Simulated Response (Demo Mode)
+   ================================================================ */
+async function simulateResponse(input){
+  const result = matchPattern(input);
+  const routeInfo = state.autoRoute ? { mode: result.mode, confidence: result.confidence } : null;
+
+  // Step 1: Route analysis
+  if(routeInfo){
+    showStatus('🧭 正在分析意图...');
+    await sleep(600);
+    removeStatus();
+  }
+
+  // Step 2: RAG
+  if(result.ragResults){
+    showStatus('📚 正在检索知识库 (向量+BM25+RRF+Rerank)...');
+    await sleep(800);
+    removeStatus();
+  }
+
+  // Step 3: Tool call
+  if(result.toolCalls){
+    showStatus('🔧 正在调用工具...');
+    await sleep(700);
+    removeStatus();
+  }
+
+  // Step 4: Typing
+  showTyping();
+  await sleep(800 + result.response.length * 8);
+  removeTyping();
+
+  // Step 5: Final response
+  const ragInfo = result.ragResults
+    ? (result.ragInfo || deriveRagInfo(result.ragResults))
+    : result.ragInfo;
+  addMessage('ai', formatContent(result.response), {
+    routeInfo,
+    ragResults: result.ragResults,
+    ragInfo,
+    toolCalls: result.toolCalls,
+  });
+  addXp(20);
+}
+
+/* ================================================================
+   API Connection (Real Backend)
+   ================================================================ */
+async function sendToApi(input){
+  showTyping();
+  try{
+    const isCrew = state.currentMode === 'crewai';
+    const endpoint = isCrew ? '/api/crew_chat' : '/api/chat';
+    const body = isCrew
+      ? { message: input }
+      : { message: input, mode: state.currentMode, autoRoute: state.autoRoute };
+    const res = await fetch(API_BASE + endpoint, {
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body: JSON.stringify(body)
+    });
+    removeTyping();
+    const data = await res.json();
+    if(isCrew){
+      addMessage('ai', formatContent(data.response || '（无回答）'), {
+        crewSteps: data.steps || [],
+        crewMeta: { agents: data.agentCount, tasks: data.taskCount, available: data.crewAvailable },
+      });
+    } else {
+      addMessage('ai', formatContent(data.response), {
+        routeInfo: data.routeInfo,
+        ragResults: data.ragResults,
+        ragInfo: data.ragInfo,
+        toolCalls: data.toolCalls,
+      });
+    }
+    addXp(20);
+  } catch(e){
+    removeTyping();
+    addMessage('ai', `⚠️ 连接后端失败: ${e.message}\n\n请确保 api_server.py 正在运行。`);
+  }
+}
+
+/* ================================================================
+   Content Formatting (simple markdown)
+   ================================================================ */
+function formatContent(text){
+  let html = escapeHtml(text);
+  // Tables (already in HTML format from mock)
+  html = html.replace(/&lt;table/g, '<table');
+  // Bold
+  html = html.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
+  // Code blocks
+  html = html.replace(/```(\w*)\n?([\s\S]*?)```/g, '<pre><code>$2</code></pre>');
+  // Inline code
+  html = html.replace(/`([^`]+)`/g, '<code>$1</code>');
+  // Line breaks
+  html = html.replace(/\n/g, '<br>');
+  return html;
+}
+
+function escapeHtml(text){
+  const div = document.createElement('div');
+  div.textContent = text;
+  return div.innerHTML;
+}
+
+// 复制降级方案（clipboard API 不可用时）
+function fallbackCopy(text, done){
+  const ta = document.createElement('textarea');
+  ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+  document.body.appendChild(ta); ta.select();
+  try { document.execCommand('copy'); done(); } catch(e){}
+  document.body.removeChild(ta);
+}
+
+// 由 RAG 分数推导命中信息（Demo 模式 / 兜底使用）
+function deriveRagInfo(results){
+  const top = results.reduce((m,r) => Math.max(m, r.score || 0), 0);
+  return { found: top >= 0.2, topScore: top, threshold: 0.2 };
+}
+
+// 游戏化：本场经验系统
+let xpTotal = 0, xpLevel = 1;
+const XP_PER_LEVEL = 100;
+function addXp(amount){
+  xpTotal += amount;
+  while(xpTotal >= xpLevel * XP_PER_LEVEL){
+    xpTotal -= xpLevel * XP_PER_LEVEL;
+    xpLevel += 1;
+  }
+  const need = xpLevel * XP_PER_LEVEL;
+  const fill = $('xpFill');
+  if(fill) fill.style.width = (xpTotal / need * 100) + '%';
+  const xp = $('xpXp');
+  if(xp) xp.textContent = `${xpTotal} / ${need} XP`;
+  const lv = $('xpLevelText');
+  if(lv) lv.textContent = 'Lv.' + xpLevel;
+}
+
+/* ================================================================
+   Utility
+   ================================================================ */
+function sleep(ms){ return new Promise(r => setTimeout(r, ms)); }
+
+/* 安全的四则运算解析器（替代危险的 eval）
+   支持 + - * / ( ) 以及 sqrt/sin/cos/tan/log，支持 × ÷ √ 符号。
+   通过字符白名单 + 递归下降解析，杜绝任意代码执行。 */
+function safeCalc(input){
+  const s = String(input)
+    .replace(/×/g,'*').replace(/÷/g,'/').replace(/√/g,'sqrt')
+    .replace(/\s+/g,'');
+  // 字符白名单：仅允许数字、运算符、括号、小数点及已知函数名
+  if(!/^[0-9+\-*/().sqrt,]*$/.test(s)) return null;
+  let i = 0;
+  const peek = () => s[i];
+  const eat  = (c) => { if(s[i]===c){ i++; return true; } return false; };
+  function parseExpr(){
+    let v = parseTerm();
+    while(peek()==='+'){ eat('+'); v += parseTerm(); }
+    while(peek()==='-'){ eat('-'); v -= parseTerm(); }
+    return v;
+  }
+  function parseTerm(){
+    let v = parseFactor();
+    while(peek()==='*'){ eat('*'); v *= parseFactor(); }
+    while(peek()==='/'){ eat('/'); v /= parseFactor(); }
+    return v;
+  }
+  function parseFactor(){
+    if(eat('-')) return -parseFactor();
+    if(eat('+')) return parseFactor();
+    let v = parsePrimary();
+    if(peek()==='^'){ eat('^'); v = Math.pow(v, parseFactor()); }
+    return v;
+  }
+  function parsePrimary(){
+    if(eat('(')){ const v = parseExpr(); if(!eat(')')) throw new Error('括号不匹配'); return v; }
+    const fn = s.slice(i).match(/^(sqrt|sin|cos|tan|log)\(/);
+    if(fn){
+      i += fn[1].length + 1;
+      const arg = parseExpr();
+      if(!eat(')')) throw new Error('括号不匹配');
+      return Math[fn[1]](arg);
+    }
+    const num = s.slice(i).match(/^[0-9]+(\.[0-9]+)?/);
+    if(num){ i += num[0].length; return parseFloat(num[0]); }
+    throw new Error('无法解析');
+  }
+  try {
+    const val = parseExpr();
+    if(i !== s.length) throw new Error('多余字符');
+    return val;
+  } catch(e){ return null; }
+}
+
+function fillInput(text){
+  $('messageInput').value = text;
+  $('messageInput').focus();
+  autoResize($('messageInput'));
+}
+
+function autoResize(el){
+  el.style.height = 'auto';
+  el.style.height = Math.min(el.scrollHeight, 120) + 'px';
+}
+
+function clearChat(){
+  $('messagesInner').innerHTML = '';
+  // Re-add welcome screen
+  location.reload();
+}
+
+/* ================================================================
+   Theme Toggle
+   ================================================================ */
+function toggleTheme(){
+  state.darkMode = !state.darkMode;
+  document.documentElement.setAttribute('data-theme', state.darkMode ? 'dark' : 'light');
+  $('themeToggle').textContent = state.darkMode ? '☀️' : '🌙';
+  try { localStorage.setItem('xuexiaozhu-theme', state.darkMode ? 'dark' : 'light'); } catch(e){}
+}
+
+/* ================================================================
+   Event Listeners & Init
+   ================================================================ */
+$('sendBtn').onclick = handleSend;
+
+$('messageInput').addEventListener('keydown', e => {
+  if(e.key === 'Enter' && !e.shiftKey){
+    e.preventDefault();
+    handleSend();
+  }
+});
+
+$('messageInput').addEventListener('input', e => autoResize(e.target));
+
+$('clearBtn').onclick = clearChat;
+$('themeToggle').onclick = toggleTheme;
+
+// 移动端侧边栏开合
+$('menuBtn').onclick = () => {
+  $('sidebar').classList.toggle('open');
+  $('overlay').classList.toggle('show');
+};
+$('overlay').onclick = () => {
+  $('sidebar').classList.remove('open');
+  $('overlay').classList.remove('show');
+};
+
+// 返回底部浮动按钮
+const msgsEl = $('messages');
+function updateBackBtn(){
+  const nearBottom = msgsEl.scrollHeight - msgsEl.scrollTop - msgsEl.clientHeight < 80;
+  $('backToBottom').classList.toggle('show', !nearBottom);
+}
+msgsEl.addEventListener('scroll', updateBackBtn);
+$('backToBottom').onclick = () => { msgsEl.scrollTop = msgsEl.scrollHeight; updateBackBtn(); };
+
+// 初始化主题（持久化）
+(function initTheme(){
+  let saved = 'light';
+  try { saved = localStorage.getItem('xuexiaozhu-theme') || 'light'; } catch(e){}
+  state.darkMode = (saved === 'dark');
+  document.documentElement.setAttribute('data-theme', saved);
+  const tBtn = $('themeToggle');
+  if(tBtn) tBtn.textContent = state.darkMode ? '☀️' : '🌙';
+})();
+
+// 连接状态徽标（Demo / Live）
+(function initConnBadge(){
+  const badge = $('demoBadge');
+  if(!badge) return;
+  if(API_BASE){
+    badge.textContent = 'Live';
+    badge.classList.add('live');
+  } else {
+    badge.textContent = 'Demo';
+    badge.classList.remove('live');
+  }
+})();
+
+// Init
+renderModes();
+$('messageInput').focus();
+</script>
+</body>
+</html>

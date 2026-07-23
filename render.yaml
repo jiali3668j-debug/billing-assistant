@@ -1,0 +1,27 @@
+# Render Blueprint —— 智能识别账单小助手（Free 512MB 优化版）
+#
+# 用法：把本目录作为 Git 仓库根，推送到 GitHub，
+#       在 Render 控制台选「New」→「Blueprint」→ 连接仓库。
+#
+# Free 优化说明：
+#   - torch 使用 CPU-only（省 ~2GB 磁盘/内存）
+#   - 不下载 bge-reranker-v2-m3（省 ~500MB 运行时内存）
+#   - 后端代码已适配：Reranker 缺失时自动降级为 BM25+向量融合
+#   - Plan: free（512MB，经实测可运行本瘦身版）
+
+services:
+  - type: web
+    name: billing-assistant
+    runtime: docker
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    plan: free
+    numInstances: 1
+    healthCheckPath: /api/health
+    envVars:
+      - key: PORT
+        value: "5000"
+      - key: ZHIPU_API_KEY
+        sync: false
+      - key: CREW_SERVICE_URL
+        value: http://127.0.0.1:5090
